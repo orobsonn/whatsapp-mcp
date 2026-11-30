@@ -4,6 +4,11 @@ Todas as mudanças relevantes são registradas aqui, no formato Keep a Changelog
 
 ## [Unreleased]
 
+## [0.54.4] - 2026-11-30
+
+### Fixed
+- Clientes MCP nativos, como o Claude Code no terminal, conseguem se registrar e entrar: o OAuth aceita em produção o retorno HTTP por loopback (`localhost`, `127.0.0.1` ou `[::1]`), como prevê a RFC 8252. Antes só era aceito com `DEVELOPMENT = "true"`, e o registro voltava `invalid_client_metadata`. O login do dono pelo Access, o consentimento na tela e o PKCE continuam obrigatórios; usuário e senha na URL, fragmento e HTTP fora do loopback continuam recusados.
+
 ## [0.54.3] - 2026-11-05
 
 ### Fixed
