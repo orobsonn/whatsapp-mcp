@@ -629,6 +629,27 @@ describe("actual OAuth provider protocol", () => {
       "invalid_grant",
     );
   });
+  it("registers native clients with an HTTP loopback callback in production (RFC 8252)", async () => {
+    const api = createOAuthProvider({
+      fetch: async () => new Response("protected"),
+    });
+    for (const callback of [
+      "http://localhost:4567/callback",
+      "http://127.0.0.1:4567/callback",
+      "http://[::1]:4567/callback",
+    ]) {
+      const response = await api.fetch(
+        new Request("https://personal.example/oauth/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ redirect_uris: [callback] }),
+        }),
+        settings(),
+        createExecutionContext(),
+      );
+      expect(response.status).toBe(201);
+    }
+  });
   it("refuses metadata URL clients, unsafe redirect registration and unconfigured origin", async () => {
     const api = createOAuthProvider({
       fetch: async () => new Response("protected"),
@@ -646,10 +667,13 @@ describe("actual OAuth provider protocol", () => {
     expect(
       (await call({ redirect_uris: ["http://evil.example/callback"] })).status,
     ).toBe(400);
-    expect(
-      (await call({ redirect_uris: ["http://localhost:4567/callback"] }))
-        .status,
-    ).toBe(400);
+    for (const unsafe of [
+      "http://localhost.evil.example/callback",
+      "http://user:pass@localhost:4567/callback",
+      "http://127.0.0.1:4567/callback#fragment",
+      "http://10.0.0.1:4567/callback",
+    ])
+      expect((await call({ redirect_uris: [unsafe] })).status).toBe(400);
     expect(
       (
         await call({

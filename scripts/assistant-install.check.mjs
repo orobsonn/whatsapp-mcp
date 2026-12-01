@@ -7,7 +7,9 @@ import { spawnSync } from "node:child_process";
 import { renderInstallation, prepareBridge, pinAffinity } from "./assistant-install.mjs";
 import { validateAssistantInstallConfig } from "../assistant/installation.ts";
 import ts from "typescript";
-test("production MCP declares assistant affinity and discovery flags so a normal deploy cannot erase them", async () => {
+// O dono desativou o assistente em 29/11/2026: um deploy normal não pode religá-lo, mas a
+// afinidade da instalação continua fixa para uma reativação futura.
+test("production MCP keeps the assistant disabled and its installation affinity pinned", async () => {
   const parsed = ts.parseConfigFileTextToJson("wrangler.jsonc", await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8"));
   assert.equal(parsed.error, undefined);
   const config = parsed.config;
@@ -15,9 +17,10 @@ test("production MCP declares assistant affinity and discovery flags so a normal
     assert.equal(typeof config.vars[key], "string", key);
     assert.ok(config.vars[key].length > 0 && !["pending", "unconfigured"].includes(config.vars[key]), key);
   }
-  assert.equal(config.vars.ASSISTANT_KNOWLEDGE_ENABLED, "true");
+  assert.equal(config.vars.ASSISTANT_KNOWLEDGE_ENABLED, "false");
+  assert.equal(config.vars.AUTO_TRANSCRIPTION_ENABLED, "false");
   assert.equal(config.vars.ASSISTANT_BRIDGE_BATCH_SIZE, "100");
-  assert.ok(config.services.some(binding => binding.binding === "ASSISTANT_OWNER" && binding.service === "personal-assistant-shadow" && binding.entrypoint === "OwnerAssistant"));
+  assert.ok(!(config.services ?? []).some(binding => binding.service === "personal-assistant-shadow"));
 });
 const manifest = () => ({ schema: 1, accountId: "ab9f6d8988145943bf8bbab313e45e6e", installationId: "synthetic-install", generation: "g1",
   databaseId: "11111111-1111-4111-8111-111111111111", imageDigest: `registry.cloudflare.com/ab9f6d8988145943bf8bbab313e45e6e/assistant-cognee@sha256:${"a".repeat(64)}`,

@@ -441,7 +441,9 @@ export async function humanConfirmation(
   }
 }
 
-function safeRedirect(uri: string, env: AuthEnv): boolean {
+// Clientes nativos (Claude Code, CLIs) recebem o código num servidor local: o retorno HTTP
+// por loopback vale também em produção, como manda a RFC 8252 (seção 7.3).
+function safeRedirect(uri: string): boolean {
   try {
     const url = new URL(uri);
     return (
@@ -449,9 +451,7 @@ function safeRedirect(uri: string, env: AuthEnv): boolean {
       !url.password &&
       !url.hash &&
       (url.protocol === "https:" ||
-        (env.DEVELOPMENT === "true" &&
-          url.protocol === "http:" &&
-          isLoopback(url.hostname)))
+        (url.protocol === "http:" && isLoopback(url.hostname)))
     );
   } catch {
     return false;
@@ -459,7 +459,7 @@ function safeRedirect(uri: string, env: AuthEnv): boolean {
 }
 function validateAuthRequest(auth: AuthRequest, env: AuthEnv): void {
   if (
-    !safeRedirect(auth.redirectUri, env) ||
+    !safeRedirect(auth.redirectUri) ||
     auth.responseType !== "code" ||
     auth.codeChallengeMethod !== "S256" ||
     !auth.codeChallenge ||
@@ -679,7 +679,7 @@ export function createOAuthProvider<E extends AuthEnv>(
               !redirects.length ||
               redirects.length > 10 ||
               redirects.some(
-                (uri) => typeof uri !== "string" || !safeRedirect(uri, env),
+                (uri) => typeof uri !== "string" || !safeRedirect(uri),
               ) ||
               clientMetadata.jwks_uri ||
               clientMetadata.sector_identifier_uri ||
@@ -689,7 +689,7 @@ export function createOAuthProvider<E extends AuthEnv>(
               return {
                 code: "invalid_client_metadata",
                 description:
-                  "Use callbacks HTTPS explícitos; loopback HTTP somente em desenvolvimento.",
+                  "Use callbacks HTTPS ou loopback HTTP local (localhost, 127.0.0.1 ou [::1]).",
               };
           },
           tokenExchangeCallback({ props, env: bindings }) {
