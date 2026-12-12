@@ -467,7 +467,8 @@ export default {
     await cleanupAudioGenerations(env);
     // Keep replay claims, discard their short-lived operational result metadata.
     await env.DB.prepare("UPDATE owner_tool_receipts SET result_json=NULL WHERE expires_at<=? AND result_json IS NOT NULL").bind(Date.now()).run();
-    await cleanup(env);
+    // Retention/GC scans history; every 15 minutes is enough and keeps D1 reads bounded.
+    if (new Date(_event.scheduledTime).getUTCMinutes() % 15 === 0) await cleanup(env);
     await processTranscriptions(env);
   },
 };

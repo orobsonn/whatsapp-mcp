@@ -681,7 +681,7 @@ export async function processMediaJobs(
     ).bind(fence.epoch, fence.generation, LIMITS.attempts, now),
   ]);
   await env.DB.prepare(
-    `UPDATE media_jobs SET status='cancelled',lease_until=NULL WHERE epoch=? AND generation=? AND status NOT IN ('ready','failed','cancelled') AND NOT EXISTS(SELECT 1 FROM media m WHERE m.id=media_jobs.media_id AND m.message_version=media_jobs.message_version AND m.epoch=media_jobs.epoch AND m.generation=media_jobs.generation AND ${visible("m")})`,
+    `UPDATE media_jobs SET status='cancelled',lease_until=NULL WHERE epoch=? AND generation=? AND status IN ('pending','retry','processing','done') AND NOT EXISTS(SELECT 1 FROM media m WHERE m.id=media_jobs.media_id AND m.message_version=media_jobs.message_version AND m.epoch=media_jobs.epoch AND m.generation=media_jobs.generation AND ${visible("m")})`,
   )
     .bind(fence.epoch, fence.generation)
     .run();
